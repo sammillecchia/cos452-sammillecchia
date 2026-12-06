@@ -148,7 +148,10 @@
     // combines with the grey background to create a desaturated green, and then when 
     // the red is drawn ontop of that green, the blend mode treats the desaturated green
     // as the background color to combine with the red. However, since it is more saturated
-    // than the original background color, it averages out further towards red.
+    // than the original background color, it averages out further towards red. Changing
+    // the alpha is what determines how much a color blends with its background color.
+    // A lower alpha means that the final color will use more of the background color,
+    // making the color appear more transparent.
     const quads = [
       { off: [0.18, 0.12], color: [0.30, 0.85, 0.40] }, //green
       { off: [-0.18, 0.12], color: [0.95, 0.30, 0.30] }, //red
@@ -162,7 +165,7 @@
     //doesnt matter because addition is communative
     gl.enable(gl.BLEND);
     gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA);
-    //gl.blendFunc(gl.ONE, gl.ONE)
+
 
     let last = 0;
     let angle = 0;
@@ -189,9 +192,11 @@
       for (const q of quads) {
         gl.uniform2f(uQuadOffset, q.off[0], q.off[1]);
         gl.uniform3f(uQuadColor, q.color[0], q.color[1], q.color[2]);
-        // The alpha set here isnt completely opaque, I was kind of confused on what
-        // "opaque objects drawn first" means, so I just assumed that it meant that
-        // the quads should be drawn more opaque. 
+        // The alpha set here isnt completely opaque, so I was kind of confused on what
+        // "opaque objects drawn first" meant in the rubric. I assumed that I should draw
+        // these background quads first, because they made the most sense for being opaque.
+        // And if they were completely opaque they should be drawn first, and with depth
+        // mask enabled.
         gl.uniform1f(uQuadAlpha, 0.7);
         gl.drawArrays(gl.TRIANGLES, 0, 6);
       }
