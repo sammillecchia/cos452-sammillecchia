@@ -9,6 +9,7 @@ let index = 0;
 
 export let calculatedFaces;
 export let calculatedIndices;
+export let calculatedUVs;
 
 function addVertex(x, y, z) {
     const length = Math.sqrt(x * x + y * y + z * z);
@@ -80,9 +81,26 @@ function create(recursionLevel) {
         faces = faces2;
     }
 
-    return { positions: flattenGeometryArray(geometry), indices: flattenFacesArray(faces) };
+    flattenGeometryArray(geometry); 
+    flattenFacesArray(faces);
+    calculateUVs(calculatedIndices);
 }
 
+function calculateUVs(indices) {
+    const vertexCount = indices.length / 3;
+    const uvs = new Float32Array(vertexCount * 2);
+
+    for (let i = 0; i < vertexCount; i++) {
+        const x = indices[i * 3];
+        const y = indices[i * 3 + 1];
+        const z = indices[i * 3 + 2];
+
+        uvs[i * 2]     = Math.atan2(z, x) / (2 * Math.PI) + 0.5;
+        uvs[i * 2 + 1] = Math.asin(Math.max(-1, Math.min(1, y))) / Math.PI + 0.5;
+    }
+
+    calculatedUVs = uvs;
+}
 
 function flattenGeometryArray(geometryArr) {
     const flatGeoArr = new Float32Array(geometryArr.length * 3);

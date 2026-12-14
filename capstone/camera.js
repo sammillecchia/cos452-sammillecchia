@@ -3,6 +3,7 @@ import { lookAt, inverse } from "./math.js";
 // A class for handling moving the viewport
 export class Camera {
     constructor(distance) {
+        this.position = [0, 0, 0];
         this.distance = distance;
         this.baseDistance = distance;
         this.azimuth = 0;          //X rotation
@@ -46,6 +47,8 @@ export class Camera {
             positionOffset[1] + this.distance * Math.sin(this.elevation),
             positionOffset[2] + this.distance * cosElevation * Math.cos(this.azimuth)
         ];
+
+        this.position = eye;
 
         const cameraMatrix = lookAt(eye, positionOffset, this.up);
         this.viewMatrix = inverse(cameraMatrix, cameraMatrix);

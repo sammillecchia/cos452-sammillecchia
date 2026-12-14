@@ -10,6 +10,7 @@ export const cubeVertices = new Float32Array([
   0.5, -0.5, -0.5, 0.5, 0.5, -0.5, 0.5, 0.5, 0.5, 0.5, -0.5, 0.5,
   -0.5, -0.5, -0.5, -0.5, -0.5, 0.5, -0.5, 0.5, 0.5, -0.5, 0.5, -0.5
 ]);
+
 export const cubeIndices = new Uint16Array([
   0, 1, 2, 0, 2, 3,    // front
   4, 5, 6, 4, 6, 7,    // back
@@ -17,6 +18,15 @@ export const cubeIndices = new Uint16Array([
   12, 13, 14, 12, 14, 15,   // bottom
   16, 17, 18, 16, 18, 19,   // right
   20, 21, 22, 20, 22, 23    // left
+]);
+
+export const cubeNormals = new Float32Array([
+   0,  0,  1,   0,  0,  1,   0,  0,  1,   0,  0,  1, // front 
+   0,  0, -1,   0,  0, -1,   0,  0, -1,   0,  0, -1, // back 
+   0,  1,  0,   0,  1,  0,   0,  1,  0,   0,  1,  0, // top
+   0, -1,  0,   0, -1,  0,   0, -1,  0,   0, -1,  0, // bottom 
+   1,  0,  0,   1,  0,  0,   1,  0,  0,   1,  0,  0, // right 
+  -1,  0,  0,  -1,  0,  0,  -1,  0,  0,  -1,  0,  0  // left 
 ]);
 
 //Wedge
@@ -27,12 +37,22 @@ export const wedgeVertices = new Float32Array([
   -0.5, -0.5, -0.5, -0.5, -0.5, 0.5, -0.5, 0.5, -0.5,
   0.5, -0.5, -0.5, 0.5, 0.5, -0.5, 0.5, -0.5, 0.5
 ]);
+
 export const wedgeIndices = new Uint16Array([
   0, 1, 2, 0, 2, 3,    // top
   4, 6, 7, 4, 5, 6,    // back 
   8, 11, 10, 8, 10, 9, // bottom
   12, 13, 14,          // left 
   15, 16, 17           // right 
+]);
+
+const s = Math.SQRT1_2; 
+export const wedgeNormals = new Float32Array([
+   0,  s,  s,   0,  s,  s,   0,  s,  s,   0,  s,  s, // top 
+   0,  0, -1,   0,  0, -1,   0,  0, -1,   0,  0, -1, // back 
+   0, -1,  0,   0, -1,  0,   0, -1,  0,   0, -1,  0, // bottom 
+  -1,  0,  0,  -1,  0,  0,  -1,  0,  0,              // left 
+   1,  0,  0,   1,  0,  0,   1,  0,  0               // right
 ]);
 
 // Class for creating platform objects that are placed in the world
@@ -78,6 +98,10 @@ export class Platform {
         depth, 0, depth, height, 0, 0                 // right 
       ]);
     }
+
+    // Rendering fields
+    this.shininess = 16.0;
+    this.specStrength = 0.2;
   }
 
   update(timeElapsed) {
@@ -161,10 +185,32 @@ function generatePlatforms(mode = 0) {
       }
       break;
     } 
+
+    case 3: {
+      // Many objects
+      levelPlatforms.push(new Platform(true, 0, 1, -15, 10, 2, 10, "cube"));
+      levelPlatforms.push(new Platform(true, -14, 4, -15, 4, 8, 4, "cube"));
+      levelPlatforms.push(new Platform(true, 14, 1, -15, 8, 2, 6, "wedge"));
+      levelPlatforms.push(new Platform(true, 26, 1, -15, 6, 2, 12, "wedge"));
+      levelPlatforms.push(new Platform(true, -26, 2, -15, 6, 5, 4, "wedge"));
+      levelPlatforms.push(new Platform(true, -16, 1, -32, 10, 2, 10, "cube", 0, Math.PI / 4));
+      levelPlatforms.push(new Platform(true, 0, 2, -32, 10, 1, 10, "cube", Math.PI / 9, 0));
+      levelPlatforms.push(new Platform(true, 16, 2, -32, 10, 1, 10, "cube", Math.PI / 10, Math.PI / 4));
+      levelPlatforms.push(new Platform(true, -30, 1.5, -32, 8, 3, 8, "wedge", 0, Math.PI / 2));
+      levelPlatforms.push(new Platform(true, 30, 1.5, -32, 8, 3, 8, "wedge", 0, Math.PI));
+      levelPlatforms.push(new Platform(true, -20, 4, -50, 10, 2, 10, "cube", 0, 0, 1.5, 6, [0, 1, 0]));
+      levelPlatforms.push(new Platform(true, 0, 2, -50, 10, 2, 10, "cube", 0, 0, 1.2, 8, [1, 0, 0]));
+      levelPlatforms.push(new Platform(true, 20, 2, -50, 10, 2, 10, "cube", 0, 0, 1.5, 8, [0, 0, 1]));
+      levelPlatforms.push(new Platform(true, 36, 4, -50, 8, 2, 8, "cube", 0, 0, 1.0, 6, [1, 1, 1]));
+      levelPlatforms.push(new Platform(true, -16, 5, -70, 10, 2, 10, "cube", 0, Math.PI / 4, 1.5, 6, [0, 1, 0]));
+      levelPlatforms.push(new Platform(true, 0, 3, -70, 10, 1, 10, "cube", Math.PI / 10, 0, 1.2, 8, [1, 0, 0]));
+      levelPlatforms.push(new Platform(true, 18, 2, -70, 8, 3, 8, "wedge", 0, Math.PI / 2, 1.0, 8, [1, 0, 1]));
+      break;
+    }
   }
 }
 
-generatePlatforms(0);
+generatePlatforms(3);
 
 //TODO: Implement adding new platforms in real-time
 // setTimeout(() => {

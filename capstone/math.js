@@ -1,6 +1,5 @@
 //File to hold math helpers for 4d matrix and vector math
 
-
 // Column-major mat4 helpers, taken from the labs
 export function identity() { return new Float32Array([1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1]); }
 export function translation(tx, ty, tz) { return new Float32Array([1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, tx, ty, tz, 1]); }

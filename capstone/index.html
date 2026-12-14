@@ -24,9 +24,9 @@
   <script type="module">
     import { gameState } from './gameState.js'
     import { Camera } from './camera.js'
-    import { calculatedFaces, calculatedIndices } from './icosphere.js';
+    import { calculatedFaces, calculatedIndices, calculatedUVs } from './icosphere.js';
     import { lookAt, inverse, perspective, translation, multiply, identity, axisRotation } from './math.js';
-    import { Platform, levelPlatforms, wedgeVertices, wedgeIndices, cubeVertices, cubeIndices } from './platform.js';
+    import { Platform, levelPlatforms, wedgeVertices, wedgeIndices, wedgeNormals, cubeVertices, cubeIndices, cubeNormals } from './platform.js';
     import { player, updatePhysics } from './physics.js';
 
     let playerInputs = {
@@ -59,22 +59,50 @@
     const vertexSource = `#version 300 es
     in vec3 a_position;
     in vec2 a_uv;
+    in vec3 a_normal;
     uniform mat4 u_mvp;
+    uniform mat4 u_model;
+    out vec3 v_worldPos;
+    out vec3 v_normal;
     out vec2 v_uv;
 
     void main() {
-        gl_Position = u_mvp * vec4(a_position, 1.0);
-        v_uv = a_uv; 
+      vec4 world = u_model * vec4(a_position, 1.0);
+      v_worldPos = world.xyz;
+      gl_Position = u_mvp * vec4(a_position, 1.0);
+      v_normal = transpose(inverse(mat3(u_model))) * a_normal;
+      v_uv = a_uv;
     }`;
 
     const fragmentSource = `#version 300 es
     precision mediump float;
+    in vec3 v_worldPos;
+    in vec3 v_normal;
     in vec2 v_uv;
-    out vec4 outColor;
     uniform sampler2D u_texture;
+    uniform vec3 u_lightPos;
+    uniform vec3 u_viewPos;
+    uniform float u_shininess;
+    uniform float u_specStrength;
+    out vec4 outColor;
 
-    void main() { 
-        outColor = texture(u_texture, v_uv); 
+    void main() {
+      vec3 baseColor = texture(u_texture, v_uv).rgb;
+      vec3 N = normalize(v_normal);
+      vec3 L = normalize(u_lightPos - v_worldPos);
+      vec3 V = normalize(u_viewPos  - v_worldPos);
+      vec3 H = normalize(L + V);
+
+      float diff = max(dot(N, L), 0.0);
+      float spec = (diff > 0.0) ? pow(max(dot(N, H), 0.0), u_shininess) : 0.0;
+
+      float dist = length(u_lightPos - v_worldPos);
+      float atten = 1.0;
+
+      vec3 color = baseColor * 0.2
+                  + baseColor * diff * atten
+                  + vec3(1.0) * spec * u_specStrength * atten;
+      outColor = vec4(color, 1.0);
     }`;
 
     function createShader(gl, type, source) {
@@ -106,7 +134,7 @@
     }
 
     // Helper to create VAOs 
-    function createVAO(vertexBuffer, uvBuffer, indexBuffer) {
+    function createVAO(vertexBuffer, uvBuffer, indexBuffer, normalBuffer) {
       const vao = gl.createVertexArray();
       gl.bindVertexArray(vao);
 
@@ -118,21 +146,57 @@
       gl.vertexAttribPointer(aUV, 2, gl.FLOAT, false, 0, 0);
       gl.enableVertexAttribArray(aUV);
 
+      gl.bindBuffer(gl.ARRAY_BUFFER, normalBuffer);
+      gl.vertexAttribPointer(aNormal, 3, gl.FLOAT, false, 0, 0);
+      gl.enableVertexAttribArray(aNormal);
+
       gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, indexBuffer);
 
       gl.bindVertexArray(null);
       return vao;
     }
 
+    // Helper for loading textures (taken from my week 5 experiment with textures)
+    function loadTexture(gl, url) {
+      const texture = gl.createTexture();
+      gl.bindTexture(gl.TEXTURE_2D, texture);
+      
+      const pixel = new Uint8Array([0, 0, 255, 255]);
+      gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, 1, 1, 0, gl.RGBA, gl.UNSIGNED_BYTE, pixel);
+      
+      const image = new Image();
+      image.crossOrigin = "anonymous";
+      image.src = url;
+      image.addEventListener('load', function() {
+        gl.bindTexture(gl.TEXTURE_2D, texture);
+        gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, true);
+        gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, image);
+        gl.generateMipmap(gl.TEXTURE_2D);
+        gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.REPEAT);
+        gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.REPEAT);
+      });
+      
+      return texture;
+    }
+
     const program = createProgram(gl, vertexSource, fragmentSource);
 
     const aPosition = gl.getAttribLocation(program, "a_position");
     const aUV = gl.getAttribLocation(program, "a_uv");
+    const aNormal = gl.getAttribLocation(program, "a_normal");
     const uMVP = gl.getUniformLocation(program, "u_mvp");
+    const uModel = gl.getUniformLocation(program, "u_model");
+    const uLightPos = gl.getUniformLocation(program, "u_lightPos");
+    const uViewPos = gl.getUniformLocation(program, "u_viewPos");
+    const uShininess = gl.getUniformLocation(program, "u_shininess");
+    const uSpecStrength = gl.getUniformLocation(program, "u_specStrength");
     gl.enableVertexAttribArray(aUV);
     gl.enableVertexAttribArray(aPosition);
 
-    // Creating a simple checkerboard texture for testing
+    // Loads a brick texture
+    const brickTexture = loadTexture(gl, './Brick.jpg');
+
+    // Creates a simple checkerboard texture for testing
     const checkerboardTexture = gl.createTexture();
     gl.bindTexture(gl.TEXTURE_2D, checkerboardTexture);
 
@@ -151,14 +215,17 @@
     //Setup buffers for marble
     const marbleIndiceBuffer = createBuffer(calculatedIndices, gl.ARRAY_BUFFER);
     const marbleFaceBuffer = createBuffer(calculatedFaces, gl.ELEMENT_ARRAY_BUFFER);
+    const marbleUVBuffer = createBuffer(calculatedUVs, gl.ARRAY_BUFFER);
 
     //Setup buffers for cubes
     const cubeVerticeBuffer = createBuffer(cubeVertices, gl.ARRAY_BUFFER);
     const cubeIndiceBuffer = createBuffer(cubeIndices, gl.ELEMENT_ARRAY_BUFFER);
+    const cubeNormalBuffer = createBuffer(cubeNormals, gl.ARRAY_BUFFER);
 
     //Setup buffers for wedges
     const wedgeVerticeBuffer = createBuffer(wedgeVertices, gl.ARRAY_BUFFER);
     const wedgeIndiceBuffer = createBuffer(wedgeIndices, gl.ELEMENT_ARRAY_BUFFER);
+    const wedgeNormalBuffer = createBuffer(wedgeNormals, gl.ARRAY_BUFFER);
 
     // Setup platform UV buffers
     for (const platform of levelPlatforms) {
@@ -166,16 +233,17 @@
     }
 
     // https://webgl2fundamentals.org/webgl/lessons/webgl-attributes.html
-    // Setup VAOs for platforms
+    // Setup VAOs for each platform
     for (const platform of levelPlatforms) {
       const vertexBuffer = platform.shape === "cube" ? cubeVerticeBuffer : wedgeVerticeBuffer;
       const indiceBuffer = platform.shape === "cube" ? cubeIndiceBuffer : wedgeIndiceBuffer;
+      const normalBuffer = platform.shape === "cube" ? cubeNormalBuffer : wedgeNormalBuffer;
 
-      platform.vao = createVAO(vertexBuffer, platform.uvBuffer, indiceBuffer);
+      platform.vao = createVAO(vertexBuffer, platform.uvBuffer, indiceBuffer, normalBuffer);
     }
 
     // Setup VAO for marble
-    const marbleVAO = createVAO(marbleIndiceBuffer, marbleIndiceBuffer, marbleFaceBuffer);
+    const marbleVAO = createVAO(marbleIndiceBuffer, marbleUVBuffer, marbleFaceBuffer, marbleIndiceBuffer);
 
     gl.enable(gl.DEPTH_TEST);
     gl.enable(gl.CULL_FACE);
@@ -325,18 +393,32 @@
       gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
       gl.useProgram(program);
 
-      // Bind platform VAOs
+      // Point light / "sun"
+      gl.uniform3f(uLightPos, -200.0, 300.0, 150.0);
+
+      gl.uniform3fv(uViewPos, mainCamera.position);
+      gl.uniform1f(uShininess, 16.0);
+      
+      // Platforms
+      gl.activeTexture(gl.TEXTURE0);
+      gl.bindTexture(gl.TEXTURE_2D, checkerboardTexture);
+
       for (const platform of levelPlatforms) {
         gl.bindVertexArray(platform.vao);
 
-        const platformMVP = multiply(VP, platform.getMatrix());
+        const M = platform.getMatrix();
+        const platformMVP = multiply(VP, M);
+        gl.uniformMatrix4fv(uModel, false, M);
         gl.uniformMatrix4fv(uMVP, false, platformMVP);
+        gl.uniform1f(uShininess, platform.shininess);
+        gl.uniform1f(uSpecStrength, platform.specStrength);
 
         const indexCount = platform.shape === "cube" ? 36 : 24;
         gl.drawElements(gl.TRIANGLES, indexCount, gl.UNSIGNED_SHORT, 0);
       }
 
       // Bind marble VAO
+      gl.bindTexture(gl.TEXTURE_2D, brickTexture);
       gl.bindVertexArray(marbleVAO);
 
       // Calculate distance moved
@@ -351,15 +433,19 @@
         axisRotation(angle, axis, dRotation);
         marbleRotation = multiply(dRotation, marbleRotation);
       }
-
-
+      
       player.lastPosition = [...player.position];
 
+      //Marble Rendering
       const T = translation(player.position[0], player.position[1], player.position[2]);
       const M = multiply(T, marbleRotation);
 
       const mvp = multiply(VP, M);
+      gl.uniformMatrix4fv(uModel, false, M);
       gl.uniformMatrix4fv(uMVP, false, mvp);
+
+      gl.uniform1f(uShininess, 128.0);
+      gl.uniform1f(uSpecStrength, 0.4);
       gl.drawElements(gl.TRIANGLES, calculatedFaces.length, gl.UNSIGNED_SHORT, 0);
 
       gl.bindVertexArray(null);
