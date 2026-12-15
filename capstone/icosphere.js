@@ -83,19 +83,23 @@ function create(recursionLevel) {
 
     flattenGeometryArray(geometry); 
     flattenFacesArray(faces);
-    calculateUVs(calculatedIndices);
+    calculateUVs();
+    fixUVSeam();
 }
 
+// Calculates an icospheres UVs 
+// referenced from this article by Volodymyr Agafonkin (mourner) 
+// https://observablehq.com/@mourner/uv-mapping-an-icosphere
 function calculateUVs(indices) {
-    const vertexCount = indices.length / 3;
+    const vertexCount = calculatedIndices.length / 3;
     const uvs = new Float32Array(vertexCount * 2);
 
     for (let i = 0; i < vertexCount; i++) {
-        const x = indices[i * 3];
-        const y = indices[i * 3 + 1];
-        const z = indices[i * 3 + 2];
+        const x = calculatedIndices[i * 3];
+        const y = calculatedIndices[i * 3 + 1];
+        const z = calculatedIndices[i * 3 + 2];
 
-        uvs[i * 2]     = Math.atan2(z, x) / (2 * Math.PI) + 0.5;
+        uvs[i * 2] = Math.atan2(z, x) / (2 * Math.PI) + 0.5;
         uvs[i * 2 + 1] = Math.asin(Math.max(-1, Math.min(1, y))) / Math.PI + 0.5;
     }
 
@@ -127,6 +131,43 @@ function flattenFacesArray(facesArr) {
     return flatFacesArr;
 }
 
+// Fixes the seam caused by the way icosphere faces are generated
+// Adapted from this algorithm by Volodymyr Agafonkin (mourner) to update
+// Indices and Faces as well as UVs
+// https://observablehq.com/@mourner/uv-mapping-an-icosphere
+function fixUVSeam() {
+    const fixedVertices = Array.from(calculatedIndices);
+    const fixedFaces = Array.from(calculatedFaces);
+    const fixedUV = Array.from(calculatedUVs);
+
+    for (let i = 0; i < fixedFaces.length; i += 3) {
+        const a = 2 * fixedFaces[i], b = 2 * fixedFaces[i + 1], c = 2 * fixedFaces[i + 2];
+        const ay = fixedUV[a + 1], by = fixedUV[b + 1], cy = fixedUV[c + 1];
+        let ax = fixedUV[a], bx = fixedUV[b], cx = fixedUV[c];
+
+        if (bx - ax >= 0.5 && ay !== 1) bx -= 1;
+        if (cx - bx > 0.5) cx -= 1;
+        if (ax > 0.5 && ax - cx > 0.5 || ax === 1 && cy === 0) ax -= 1;
+        if (bx > 0.5 && bx - ax > 0.5) bx -= 1;
+        if (ay === 0 || ay === 1) ax = (bx + cx) / 2;
+        if (by === 0 || by === 1) bx = (ax + cx) / 2;
+        if (cy === 0 || cy === 1) cx = (ax + bx) / 2;
+
+        const newUs = [ax, bx, cx];
+        for (let j = 0; j < 3; j++) {
+            const v = fixedFaces[i + j];
+            if (newUs[j] !== fixedUV[2 * v]) {
+                fixedFaces[i + j] = fixedVertices.length / 3;
+                fixedVertices.push(fixedVertices[3 * v], fixedVertices[3 * v + 1], fixedVertices[3 * v + 2]);
+                fixedUV.push(newUs[j], fixedUV[2 * v + 1]);
+            }
+        }
+    }
+
+    calculatedIndices = new Float32Array(fixedVertices);
+    calculatedFaces = new Uint16Array(fixedFaces);
+    calculatedUVs = new Float32Array(fixedUV);
+}
 
 // Set the level of detail here higher = more vertices
 // Be warned that it exponentially increases the number of vertices 

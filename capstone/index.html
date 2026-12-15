@@ -444,8 +444,8 @@
       gl.uniformMatrix4fv(uModel, false, M);
       gl.uniformMatrix4fv(uMVP, false, mvp);
 
-      gl.uniform1f(uShininess, 128.0);
-      gl.uniform1f(uSpecStrength, 0.4);
+      gl.uniform1f(uShininess, 24.0);
+      gl.uniform1f(uSpecStrength, 0.2);
       gl.drawElements(gl.TRIANGLES, calculatedFaces.length, gl.UNSIGNED_SHORT, 0);
 
       gl.bindVertexArray(null);
