@@ -2,7 +2,7 @@ import { lookAt, inverse } from "./math.js";
 import { hitsAnyPlatform } from "./physics.js";
 
 // A class for handling moving the viewport
-export class Camera {
+export class camera {
     constructor(distance) {
         this.position = [0, 0, 0];
         this.distance = distance;
@@ -14,9 +14,8 @@ export class Camera {
         this.viewMatrix = new Float32Array(16);
     }
 
-    // Updates camera view position, takes a calculated target position,
-    // the playerInputs.camera object, and the platforms array
-    update(targetPosition, inputs, platforms = []) {
+    // Updates camera view position
+    update(targetPosition, inputs) {
         this.azimuth -= inputs.camera.mouseX * 0.005;
         this.elevation -= inputs.camera.mouseY * 0.0025;
 

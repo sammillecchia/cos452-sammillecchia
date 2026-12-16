@@ -11,24 +11,7 @@ export let calculatedFaces;
 export let calculatedIndices;
 export let calculatedUVs;
 
-
-// Calculated from create(0)
-export const icosahedronVertices = [
-    [-0.5257311121191336, 0.85065080835204, 0],
-    [0.5257311121191336, 0.85065080835204, 0],
-    [-0.5257311121191336, -0.85065080835204, 0],
-    [0.5257311121191336, -0.85065080835204, 0],
-    [0, -0.5257311121191336, 0.85065080835204],
-    [0,  0.5257311121191336, 0.85065080835204],
-    [0, -0.5257311121191336, -0.85065080835204],
-    [0,  0.5257311121191336, -0.85065080835204],
-    [0.85065080835204, 0, -0.5257311121191336],
-    [0.85065080835204, 0, 0.5257311121191336],
-    [-0.85065080835204, 0, -0.5257311121191336],
-    [-0.85065080835204, 0, 0.5257311121191336],
-];
-
-export const icosahedronFaces = [
+const icosahedronFaces = [
     [0, 11, 5], [0, 5, 1], [0, 1, 7], [0, 7, 10], [0, 10, 11],
     [1, 5, 9], [5, 11, 4], [11, 10, 2], [10, 7, 6], [7, 1, 8],
     [3, 9, 4], [3, 4, 2], [3, 2, 6], [3, 6, 8], [3, 8, 9],
@@ -192,4 +175,4 @@ function fixUVSeam() {
 // Set the level of detail here higher = more vertices
 // Be warned that it exponentially increases the number of vertices 
 // so even values as low as 5 can crash the browser.
-create(3);
+create(4);

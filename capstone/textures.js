@@ -43,24 +43,37 @@ export function generateTextures(gl) {
   // Marble textures
   marbleTextures[0] = loadTexture(gl, "./Brick.jpg");
 
-  const colorA = [210, 210, 210];
-  const colorB = [120, 120, 120];
-  const checkerboardArray = new Uint8Array(20 * 10 * 4);
+  const colorA = [10, 10, 200];
+  const colorB = [20, 20, 100];
 
-  for (let y = 0; y < 10; y++) {
-    for (let x = 0; x < 20; x++) {
-      const isOdd = (x + y) % 2 === 1;
-      const color = isOdd ? colorB : colorA;
-      const offset = (y * 20 + x) * 4;
+  const cols = 20;      // Number of squares around
+  const rows = 10;      // Number of squares top to bottom
+  const tileSize = 32;  // Number of pixels per tile/square
 
-      checkerboardArray[offset] = color[0];
+  const width = cols * tileSize;   
+  const height = rows * tileSize; 
+  const checkerboardArray = new Uint8Array(width * height * 4);
+
+  for (let y = 0; y < height; y++) {
+    for (let x = 0; x < width; x++) {
+      const tileX = Math.floor(x / tileSize);
+      const tileY = Math.floor(y / tileSize);
+      const color = (tileX + tileY) % 2 === 1 ? colorB : colorA;
+
+      const offset = (y * width + x) * 4;
+      checkerboardArray[offset]     = color[0];
       checkerboardArray[offset + 1] = color[1];
       checkerboardArray[offset + 2] = color[2];
       checkerboardArray[offset + 3] = 255;
     }
   }
 
-  marbleTextures[1] = createTexture(gl, 20, 10, checkerboardArray);
+  marbleTextures[1] = createTexture(gl, width, height, checkerboardArray);
+
+  marbleTextures[2] = loadTexture(gl, "./Sky.jpg");
+
+  const color = new Uint8Array([40, 100, 255, 255]);
+  marbleTextures[3] = createTexture(gl, 1, 1, color);
 
   // Platform texture (Black and white so I can tint them in the shader)
   const TILE_SIZE = 32;

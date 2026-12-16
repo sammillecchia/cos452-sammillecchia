@@ -69,9 +69,9 @@ export class Platform {
       range = 0,
       direction = [1, 0, 0],
       shininess = 16.0,
-      specStrength = 0.2,
-      topColor = [0.70, 0.78, 0.85], 
-      sideColor = [0.45, 0.52, 0.60]
+      specStrength = 0.1,
+      topColor = [0.70, 0.70, 0.70], 
+      sideColor = [0.50, 0.50, 0.50]
     } = {}
   ) {
     this.position = [x, y, z];
@@ -159,10 +159,76 @@ export class Platform {
 // ROTATED PLATFORM (x, y, z, width, height, depth, { rotX, rotY })
 // MOVING PLATFORM (x, y, z, width, height, depth, { speed, range, direction: [dx, dy, dz] })
 export const levelPlatforms = [
-  new Platform(0, 0, 0, 10, 1, 10), // Floor
+  new Platform(0, -50, 0, 6, 100, 6),
+  new Platform(0, -2, -6, 6, 4, 6, { shape: "wedge", rotY: Math.PI }),
+  new Platform(6, -2, 0, 6, 4, 6, { shape: "wedge", rotY: Math.PI / 2 }),
+  new Platform(0, -54, -6, 6, 100, 6),
+  new Platform(0, -54, -12, 6, 100, 6),
+  new Platform(6, -54, 0, 6, 100, 6),
+  new Platform(12, -54, 0, 6, 100, 6),
+  new Platform(6, -6, -12, 6, 4, 6, { shape: "wedge", rotY: Math.PI / 2 }),
+  new Platform(12, -6, -6, 6, 4, 6, { shape: "wedge", rotY: Math.PI }),
+  new Platform(12, -58, -6, 6, 100, 6),
+  new Platform(6, -58, -12, 6, 100, 6),
+  new Platform(12, -58, -12, 6, 100, 6),
+  new Platform(18, -10, -12, 6, 4, 6, { shape: "wedge", rotY: Math.PI / 2 }),
+  new Platform(18, -62, -12, 6, 100, 6),
+  new Platform(12, -10, -18, 6, 4, 6, { shape: "wedge", rotY: Math.PI }),
+  new Platform(12, -62, -18, 6, 100, 6),
+  new Platform(12, -62, -24, 6, 100, 6),
+  new Platform(24, -62, -12, 6, 100, 6),
+  new Platform(30, -14, -12, 6, 4, 6, { shape: "wedge", rotY: Math.PI / 2 }),
+  new Platform(30, -66, -12, 6, 100, 6),
+  new Platform(36, -66, -12, 6, 100, 6),
+  new Platform(42, -66, -12, 6, 100, 6),
+  new Platform(12, -14, -30, 6, 4, 6, { shape: "wedge", rotY: Math.PI }),
+  new Platform(12, -66, -30, 6, 100, 6),
+  new Platform(12, -66, -36, 6, 100, 6),
+  new Platform(12, -66, -42, 6, 100, 6),
+  new Platform(18, -18, -36, 6, 4, 6, { shape: "wedge", rotY: Math.PI / 2 }),
+  new Platform(18, -70, -36, 6, 100, 6),
+  new Platform(18, -18, -42, 6, 4, 6, { shape: "wedge", rotY: Math.PI / 2 }),
+  new Platform(18, -70, -42, 6, 100, 6),
+  new Platform(36, -18, -18, 6, 4, 6, { shape: "wedge", rotY: Math.PI }),
+  new Platform(36, -70, -18, 6, 100, 6),
+  new Platform(42, -18, -18, 6, 4, 6, { shape: "wedge", rotY: Math.PI }),
+  new Platform(42, -70, -18, 6, 100, 6),
+  new Platform(42, -22, -24, 6, 4, 6, { shape: "wedge", rotY: Math.PI }),
+  new Platform(42, -74, -24, 6, 100, 6),
+  new Platform(36, -22, -24, 6, 4, 6, { shape: "wedge", rotY: Math.PI }),
+  new Platform(36, -74, -24, 6, 100, 6),
+  new Platform(24, -22, -42, 6, 4, 6, { shape: "wedge", rotY: Math.PI / 2 }),
+  new Platform(24, -74, -42, 6, 100, 6),
+  new Platform(24, -22, -36, 6, 4, 6, { shape: "wedge", rotY: Math.PI / 2 }),
+  new Platform(24, -74, -36, 6, 100, 6),
+  new Platform(36, -74, -36, 18, 100, 18),
+  new Platform(20, -60, -56, 8, 100, 8),
+  new Platform(56, -60, -20, 8, 100, 8),
+  new Platform(42, -74, -57, 6, 100, 24),
+  new Platform(57, -74, -45, 24, 100, 12),
+  new Platform(57, -74, -65, 24, 100, 8),
+  new Platform(48, -26.25, -56, 10, 4.5, 6, { shape: "wedge", rotY: Math.PI / 2 }),
+  new Platform(52, -25.5, -53, 14, 3, 4, { shape: "wedge", rotY: Math.PI }),
+  new Platform(57.5, -77, -56, 17, 100, 2),
+  new Platform(57, -25.5, -59, 24, 3, 4, { shape: "wedge", rotY: Math.PI * 2 }),
+  new Platform(64, -25.5, -53, 10, 3, 4, { shape: "wedge", rotY: Math.PI }),
+  new Platform(67, -25.5, -56, 10, 3, 4, { shape: "wedge", rotY: 3 * Math.PI / 2 }),
+  new Platform(64, -77, -59, 2, 100, 4),
+  new Platform(68, -77, -60, 2, 100, 18),
+  new Platform(31.5, -37.5, -95, 8, 100, 8),
+  new Platform(64.5, -44, -93.5, 8, 100, 8),
+  new Platform(104.5, -63, -63.5, 8, 100, 8),
+  new Platform(104.5, -39.5, -88.5, 8, 100, 8),
+  new Platform(104.5, -39.5, -96.5, 8, 100, 8),
 ];
 
+// Updates the levelPlatforms array with a new set of platforms.
+// Primarily used for testing new things I've added to platforms but it could eventually be used
+// for implementing multiple levels.
 function generatePlatforms(mode = 0) {
+  levelPlatforms.length = 0;
+  levelPlatforms.push(new Platform(0, -50, 0, 6, 100, 6));
+
   switch (mode) {
     case 0: {
       // Inverted Pyramid Thing
@@ -249,14 +315,6 @@ function generatePlatforms(mode = 0) {
     }
   }
 }
-
-generatePlatforms(4);
-
-//TODO: Implement adding new platforms in real-time
-// setTimeout(() => {
-//   generatePlatforms();
-// }, 2000);
-
 
 
   
