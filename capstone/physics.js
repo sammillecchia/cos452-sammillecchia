@@ -15,6 +15,8 @@ export const player = {
     voidHeight: -100.0
 };
 
+export const nearbyPlatforms = [];
+
 // Helper function for clamping 
 function clampToEdge(lineStart, lineEnd, playerY, playerZ) {
     const lineVector = [lineEnd[0] - lineStart[0], lineEnd[1] - lineStart[1]];
@@ -67,6 +69,26 @@ function resolveCollision(closestX, closestY, closestZ, platform) {
         player.isGrounded = true;
         player.connectedPlatform = platform;
     }
+}
+
+// Function used by Camera.js to calculate if a potential position of the camera clips into a platform
+export function hitsAnyPlatform([px, py, pz]) {
+  for (const { position: [ox, oy, oz], scale: [w, h, d], cosY, sinY, cosX, sinX, shape } of nearbyPlatforms) {
+    const dx = px - ox, dy = py - oy, dz = pz - oz;
+    const x = dx * cosY - dz * sinY;
+    const rz = dx * sinY + dz * cosY;
+    const y = dy * cosX + rz * sinX;
+    const z = -dy * sinX + rz * cosX;
+    if (
+      Math.abs(x) <= w / 2 + 0.05 &&
+      Math.abs(y) <= h / 2 + 0.05 &&
+      Math.abs(z) <= d / 2 + 0.05 &&
+      (shape === "cube" || y * d + z * h <= 0.05 * Math.hypot(h, d))
+    ) {
+      return true;
+    }
+  }
+  return false;
 }
 
 export function updatePhysics(dt, camera, playerInputs, platforms) {
@@ -125,18 +147,20 @@ export function updatePhysics(dt, camera, playerInputs, platforms) {
         player.velocity[2] -= player.velocity[2] * (player.friction * 0.2) * dt;
     }
 
-    // Movment
+    // Movement
     player.position[0] += player.velocity[0] * dt;
     player.position[1] += player.velocity[1] * dt;
     player.position[2] += player.velocity[2] * dt;
 
-    // Collisions
-    for (const platform of platforms) {
 
+    // Collisions
+    nearbyPlatforms.length = 0;
+
+    for (const platform of platforms) {
         // No collision checking for platforms too far away
         // This makes the generatePlatforms type 2 (64,000 platforms) run slightly better
-        // however this entire for loop should probably be swapped over to some chunking 
-        // system so this check doesn't need to be done on every platform
+        // however this entire for loop should preferably would be swapped over to some sort 
+        // of chunking system so this check doesn't need to be done on every platform
         const cullRange = (platform.cullRange + player.radius) * 2;
         if (
             Math.abs(player.position[0] - platform.position[0]) > cullRange ||
@@ -145,6 +169,8 @@ export function updatePhysics(dt, camera, playerInputs, platforms) {
         ) {
             continue;
         }
+
+        nearbyPlatforms.push(platform);
 
         let playerX = player.position[0];
         let playerY = player.position[1];

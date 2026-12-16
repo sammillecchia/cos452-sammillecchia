@@ -11,6 +11,30 @@ export let calculatedFaces;
 export let calculatedIndices;
 export let calculatedUVs;
 
+
+// Calculated from create(0)
+export const icosahedronVertices = [
+    [-0.5257311121191336, 0.85065080835204, 0],
+    [0.5257311121191336, 0.85065080835204, 0],
+    [-0.5257311121191336, -0.85065080835204, 0],
+    [0.5257311121191336, -0.85065080835204, 0],
+    [0, -0.5257311121191336, 0.85065080835204],
+    [0,  0.5257311121191336, 0.85065080835204],
+    [0, -0.5257311121191336, -0.85065080835204],
+    [0,  0.5257311121191336, -0.85065080835204],
+    [0.85065080835204, 0, -0.5257311121191336],
+    [0.85065080835204, 0, 0.5257311121191336],
+    [-0.85065080835204, 0, -0.5257311121191336],
+    [-0.85065080835204, 0, 0.5257311121191336],
+];
+
+export const icosahedronFaces = [
+    [0, 11, 5], [0, 5, 1], [0, 1, 7], [0, 7, 10], [0, 10, 11],
+    [1, 5, 9], [5, 11, 4], [11, 10, 2], [10, 7, 6], [7, 1, 8],
+    [3, 9, 4], [3, 4, 2], [3, 2, 6], [3, 6, 8], [3, 8, 9],
+    [4, 9, 5], [2, 4, 11], [6, 2, 10], [8, 6, 7], [9, 8, 1]
+];
+
 function addVertex(x, y, z) {
     const length = Math.sqrt(x * x + y * y + z * z);
     geometry.push([x / length, y / length, z / length]);
@@ -39,6 +63,7 @@ function getMiddlePoint(p1, p2) {
     return middlePointIndexCache.get(key);
 }
 
+
 function create(recursionLevel) {
     let t = (1.0 + Math.sqrt(5.0)) / 2.0;
 
@@ -59,12 +84,7 @@ function create(recursionLevel) {
     addVertex(-t, 0, 1);
 
     //TRIANGLES
-    let faces = [
-        [0, 11, 5], [0, 5, 1], [0, 1, 7], [0, 7, 10], [0, 10, 11],
-        [1, 5, 9], [5, 11, 4], [11, 10, 2], [10, 7, 6], [7, 1, 8],
-        [3, 9, 4], [3, 4, 2], [3, 2, 6], [3, 6, 8], [3, 8, 9],
-        [4, 9, 5], [2, 4, 11], [6, 2, 10], [8, 6, 7], [9, 8, 1]
-    ];
+    let faces = icosahedronFaces;
 
     for (let i = 0; i < recursionLevel; i++) {
         const faces2 = [];

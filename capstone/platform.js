@@ -250,7 +250,7 @@ function generatePlatforms(mode = 0) {
   }
 }
 
-generatePlatforms(3);
+generatePlatforms(4);
 
 //TODO: Implement adding new platforms in real-time
 // setTimeout(() => {
