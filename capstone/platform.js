@@ -12,9 +12,9 @@ export const cubeVertices = new Float32Array([
 ]);
 
 export const cubeIndices = new Uint16Array([
-  0, 1, 2, 0, 2, 3,    // front
-  4, 5, 6, 4, 6, 7,    // back
-  8, 9, 10, 8, 10, 11,   // top
+  0, 1, 2, 0, 2, 3,         // front
+  4, 5, 6, 4, 6, 7,         // back
+  8, 9, 10, 8, 10, 11,      // top
   12, 13, 14, 12, 14, 15,   // bottom
   16, 17, 18, 16, 18, 19,   // right
   20, 21, 22, 20, 22, 23    // left
@@ -41,7 +41,7 @@ export const wedgeVertices = new Float32Array([
 export const wedgeIndices = new Uint16Array([
   0, 1, 2, 0, 2, 3,    // top
   4, 6, 7, 4, 5, 6,    // back 
-  8, 11, 10, 8, 10, 9, // bottom
+  8, 9, 10, 8, 10, 11, // bottom 
   12, 13, 14,          // left 
   15, 16, 17           // right 
 ]);
@@ -57,7 +57,23 @@ export const wedgeNormals = new Float32Array([
 
 // Class for creating platform objects that are placed in the world
 export class Platform {
-  constructor(visibility = true, x, y, z, width, height, depth, shape = "cube", rotX = 0, rotY = 0, speed = 0, range = 0, direction = [1, 0, 0]) {
+  constructor(
+    x, y, z,
+    width, height, depth,
+    {
+      shape = "cube",
+      visible = true,
+      rotX = 0,
+      rotY = 0,
+      speed = 0,
+      range = 0,
+      direction = [1, 0, 0],
+      shininess = 16.0,
+      specStrength = 0.2,
+      topColor = [0.70, 0.78, 0.85], 
+      sideColor = [0.45, 0.52, 0.60]
+    } = {}
+  ) {
     this.position = [x, y, z];
     this.scale = [width, height, depth];
     this.cullRange = Math.hypot(width/2, height/2, depth/2) + 2.0; // Used to not calculate collisions for far away platforms
@@ -75,33 +91,37 @@ export class Platform {
     this.deltaPosition = [0, 0, 0];
     this.direction = normalize(direction); 
 
-    this.visible = visibility; 
+    this.visible = visible; 
+
+    const tileSize = 2.0;
+    const uW = width / tileSize;
+    const uD = depth / tileSize;
 
     if (shape === "cube") {
       this.uvs = new Float32Array([
-        0, 0, width, 0, width, height, 0, height, // front
-        width, 0, width, height, 0, height, 0, 0, // back
-        0, depth, 0, 0, width, 0, width, depth, // top
-        0, depth, width, depth, width, 0, 0, 0, // bottom
-        depth, 0, depth, height, 0, height, 0, 0, // right
-        0, 0, depth, 0, depth, height, 0, height // left
+        0,  0.5, uW, 0.5, uW, 0.5, 0,  0.5, // front  
+        uW, 0.5, uW, 0.5, 0,  0.5, 0,  0.5, // back   
+        0,  uD,  0,  0,   uW, 0,   uW, uD,  // top    
+        0,  uD,  uW, uD,  uW, 0,   0,  0,   // bottom
+        uD, 0.5, uD, 0.5, 0,  0.5, 0,  0.5, // right  
+        0,  0.5, uD, 0.5, uD, 0.5, 0,  0.5  // left   
       ]);
     }
     else if (shape === "wedge") {
-      const slantLength = Math.hypot(height, depth);
-      
       this.uvs = new Float32Array([
-        0, 0, width, 0, width, slantLength, 0, slantLength, // top (slanted)
-        0, 0, 0, height, width, height, width, 0,     // back 
-        0, 0, width, 0, width, depth, 0, depth,       // bottom 
-        0, 0, depth, 0, 0, height,                    // left 
-        depth, 0, depth, height, 0, 0                 // right 
+        0,  0,   uW, 0,   uW, uD,  0,  uD,  // top 
+        0,  0.5, 0,  0.5, uW, 0.5, uW, 0.5, // back  
+        0,  0,   uW, 0,   uW, uD,  0,  uD,  // bottom 
+        0,  0.5, uD, 0.5, 0,  0.5,          // left  
+        uD, 0.5, uD, 0.5, 0,  0.5           // right 
       ]);
     }
 
     // Rendering fields
-    this.shininess = 16.0;
-    this.specStrength = 0.2;
+    this.shininess = shininess;
+    this.specStrength = specStrength;
+    this.topColor = topColor; // RGB Vec3s
+    this.sideColor = sideColor;
   }
 
   update(timeElapsed) {
@@ -134,13 +154,13 @@ export class Platform {
 }
 
 // Array of platform objects in the world
-// NORMAL PLATFORM (visibility, xPos, yPos, zPos, width, height, depth, shape)
-// ROTATED PLATFORM (visibility, xPos, yPos, zPos, width, height, depth, shape, rotX, rotY)
-// MOVING PLATFORM (visibility, xPos, yPos, zPos, width, height, depth, shape, rotX, rotY, speed, range, direction[directionX, directionY, directionZ])
+// NORMAL PLATFORM (x, y, z, width, height, depth)
+// COLORED PLATFORM (x, y, z, width, height, depth, { topColor: [r, g, b], sideColor: [r, g, b] })
+// ROTATED PLATFORM (x, y, z, width, height, depth, { rotX, rotY })
+// MOVING PLATFORM (x, y, z, width, height, depth, { speed, range, direction: [dx, dy, dz] })
 export const levelPlatforms = [
-  new Platform(true, 0, 0, 0, 10, 1, 10, "cube"), // Floor
-
-] 
+  new Platform(0, 0, 0, 10, 1, 10), // Floor
+];
 
 function generatePlatforms(mode = 0) {
   switch (mode) {
@@ -148,12 +168,12 @@ function generatePlatforms(mode = 0) {
       // Inverted Pyramid Thing
       for (let i = 20; i > 0; i--) {
         const platformHeight = i * 5;
-        const platformYOffset = platformHeight / 2 + 0.5; 
-  
-        levelPlatforms.push(new Platform(true, 0, platformYOffset, i * -10, i * 20 + 10, platformHeight, 10, "cube"));
-        levelPlatforms.push(new Platform(true, 0, platformYOffset, i * 10, i * 20 + 10, platformHeight, 10, "cube"));
-        levelPlatforms.push(new Platform(true, i * 10, platformYOffset, 0, 10, platformHeight, i * 20 - 10, "cube"));
-        levelPlatforms.push(new Platform(true, i * -10, platformYOffset, 0, 10, platformHeight, i * 20 - 10, "cube"));
+        const platformYOffset = platformHeight / 2 + 0.5;
+
+        levelPlatforms.push(new Platform(0, platformYOffset, i * -10, i * 20 + 10, platformHeight, 10));
+        levelPlatforms.push(new Platform(0, platformYOffset, i * 10, i * 20 + 10, platformHeight, 10));
+        levelPlatforms.push(new Platform(i * 10, platformYOffset, 0, 10, platformHeight, i * 20 - 10));
+        levelPlatforms.push(new Platform(i * -10, platformYOffset, 0, 10, platformHeight, i * 20 - 10));
       }
       break;
     }
@@ -162,13 +182,17 @@ function generatePlatforms(mode = 0) {
       // Random Platformer
       for (let i = 20; i > 0; i--) {
         const platformHeight = 1;
-        const platformYOffset = platformHeight / 2 - 0.5; 
-        
+        const platformYOffset = platformHeight / 2 - 0.5;
+
         let rand = Math.floor(Math.random() * 40);
-        let rand2 =  Math.floor(Math.random() * 20)
+        let rand2 = Math.floor(Math.random() * 20);
         let rand3 = Math.floor(Math.random() * 3) + 1;
 
-        levelPlatforms.push(new Platform(true, rand - 20, platformYOffset + i * 5, i * -20, 10, platformHeight, 10, "cube", 0, 0, rand3, rand2, [1, 0, 0]));
+        levelPlatforms.push(new Platform(rand - 20, platformYOffset + i * 5, i * -20, 10, platformHeight, 10, {
+          speed: rand3,
+          range: rand2,
+          direction: [1, 0, 0],
+        }));
       }
       break;
     }
@@ -179,32 +203,48 @@ function generatePlatforms(mode = 0) {
       for (let i = -bounds; i < bounds; i++) {
         for (let j = -bounds; j < bounds; j++) {
           for (let k = -bounds; k < bounds; k++) {
-            levelPlatforms.push(new Platform(true, i * 15, j * 15, k * 15, 10, 1, 10, "cube"));
+            levelPlatforms.push(new Platform(i * 15, j * 15, k * 15, 10, 1, 10));
           }
         }
       }
       break;
-    } 
+    }
 
     case 3: {
-      // Many objects
-      levelPlatforms.push(new Platform(true, 0, 1, -15, 10, 2, 10, "cube"));
-      levelPlatforms.push(new Platform(true, -14, 4, -15, 4, 8, 4, "cube"));
-      levelPlatforms.push(new Platform(true, 14, 1, -15, 8, 2, 6, "wedge"));
-      levelPlatforms.push(new Platform(true, 26, 1, -15, 6, 2, 12, "wedge"));
-      levelPlatforms.push(new Platform(true, -26, 2, -15, 6, 5, 4, "wedge"));
-      levelPlatforms.push(new Platform(true, -16, 1, -32, 10, 2, 10, "cube", 0, Math.PI / 4));
-      levelPlatforms.push(new Platform(true, 0, 2, -32, 10, 1, 10, "cube", Math.PI / 9, 0));
-      levelPlatforms.push(new Platform(true, 16, 2, -32, 10, 1, 10, "cube", Math.PI / 10, Math.PI / 4));
-      levelPlatforms.push(new Platform(true, -30, 1.5, -32, 8, 3, 8, "wedge", 0, Math.PI / 2));
-      levelPlatforms.push(new Platform(true, 30, 1.5, -32, 8, 3, 8, "wedge", 0, Math.PI));
-      levelPlatforms.push(new Platform(true, -20, 4, -50, 10, 2, 10, "cube", 0, 0, 1.5, 6, [0, 1, 0]));
-      levelPlatforms.push(new Platform(true, 0, 2, -50, 10, 2, 10, "cube", 0, 0, 1.2, 8, [1, 0, 0]));
-      levelPlatforms.push(new Platform(true, 20, 2, -50, 10, 2, 10, "cube", 0, 0, 1.5, 8, [0, 0, 1]));
-      levelPlatforms.push(new Platform(true, 36, 4, -50, 8, 2, 8, "cube", 0, 0, 1.0, 6, [1, 1, 1]));
-      levelPlatforms.push(new Platform(true, -16, 5, -70, 10, 2, 10, "cube", 0, Math.PI / 4, 1.5, 6, [0, 1, 0]));
-      levelPlatforms.push(new Platform(true, 0, 3, -70, 10, 1, 10, "cube", Math.PI / 10, 0, 1.2, 8, [1, 0, 0]));
-      levelPlatforms.push(new Platform(true, 18, 2, -70, 8, 3, 8, "wedge", 0, Math.PI / 2, 1.0, 8, [1, 0, 1]));
+      levelPlatforms.push(new Platform(0, 1, -15, 10, 2, 10, { topColor: [1.0, 0.0, 0.0], sideColor: [0.6, 0.0, 0.0], shininess: 16, specStrength: 0.2 }));
+      levelPlatforms.push(new Platform(-14, 4, -15, 4, 8, 4, { topColor: [0.0, 1.0, 0.0], sideColor: [0.0, 0.6, 0.0], shininess: 32, specStrength: 0.4 }));
+      levelPlatforms.push(new Platform(14, 1, -15, 8, 2, 6, { shape: "wedge", topColor: [0.0, 0.0, 1.0], sideColor: [0.0, 0.0, 0.6], shininess: 24, specStrength: 0.3 }));
+      levelPlatforms.push(new Platform(26, 1, -15, 6, 2, 12, { shape: "wedge", topColor: [0.0, 1.0, 1.0], sideColor: [0.0, 0.6, 0.6], shininess: 48, specStrength: 0.5 }));
+      levelPlatforms.push(new Platform(-26, 2, -15, 6, 5, 4, { shape: "wedge", topColor: [1.0, 1.0, 0.0], sideColor: [0.6, 0.6, 0.0], shininess: 12, specStrength: 0.2 }));
+      levelPlatforms.push(new Platform(-16, 1, -32, 10, 2, 10, { rotY: Math.PI / 4, topColor: [1.0, 0.0, 1.0], sideColor: [0.6, 0.0, 0.6], shininess: 64, specStrength: 0.6 }));
+      levelPlatforms.push(new Platform(0, 2, -32, 10, 1, 10, { rotX: Math.PI / 9, topColor: [1.0, 0.3, 0.3], sideColor: [0.6, 0.15, 0.15], shininess: 20, specStrength: 0.3 }));
+      levelPlatforms.push(new Platform(16, 2, -32, 10, 1, 10, { rotX: Math.PI / 10, rotY: Math.PI / 4, topColor: [0.3, 1.0, 0.3], sideColor: [0.15, 0.6, 0.15], shininess: 40, specStrength: 0.4 }));
+      levelPlatforms.push(new Platform(-30, 1.5, -32, 8, 3, 8, { shape: "wedge", rotY: Math.PI / 2, topColor: [0.3, 0.3, 1.0], sideColor: [0.15, 0.15, 0.6], shininess: 16, specStrength: 0.2 }));
+      levelPlatforms.push(new Platform(30, 1.5, -32, 8, 3, 8, { shape: "wedge", rotY: Math.PI, topColor: [0.3, 1.0, 1.0], sideColor: [0.15, 0.6, 0.6], shininess: 56, specStrength: 0.5 }));
+      levelPlatforms.push(new Platform(-20, 4, -50, 10, 2, 10, { speed: 1.5, range: 6, direction: [0, 1, 0], topColor: [1.0, 1.0, 0.3], sideColor: [0.6, 0.6, 0.15], shininess: 24, specStrength: 0.3 }));
+      levelPlatforms.push(new Platform(0, 2, -50, 10, 2, 10, { speed: 1.2, range: 8, direction: [1, 0, 0], topColor: [1.0, 0.3, 1.0], sideColor: [0.6, 0.15, 0.6], shininess: 32, specStrength: 0.4 }));
+      levelPlatforms.push(new Platform(20, 2, -50, 10, 2, 10, { speed: 1.5, range: 8, direction: [0, 0, 1], topColor: [1.0, 0.0, 0.0], sideColor: [0.6, 0.0, 0.0], shininess: 48, specStrength: 0.5 }));
+      levelPlatforms.push(new Platform(36, 4, -50, 8, 2, 8, { speed: 1.0, range: 6, direction: [1, 1, 1], topColor: [0.0, 1.0, 0.0], sideColor: [0.0, 0.6, 0.0], shininess: 12, specStrength: 0.2 }));
+      levelPlatforms.push(new Platform(-16, 5, -70, 10, 2, 10, { rotY: Math.PI / 4, speed: 1.5, range: 6, direction: [0, 1, 0], topColor: [0.0, 0.0, 1.0], sideColor: [0.0, 0.0, 0.6], shininess: 64, specStrength: 0.6 }));
+      levelPlatforms.push(new Platform(0, 3, -70, 10, 1, 10, { rotX: Math.PI / 10, speed: 1.2, range: 8, direction: [1, 0, 0], topColor: [0.0, 1.0, 1.0], sideColor: [0.0, 0.6, 0.6], shininess: 20, specStrength: 0.3 }));
+      levelPlatforms.push(new Platform(18, 2, -70, 8, 3, 8, { shape: "wedge", rotY: Math.PI / 2, speed: 1.0, range: 8, direction: [1, 0, 1], topColor: [1.0, 1.0, 0.0], sideColor: [0.6, 0.6, 0.0], shininess: 36, specStrength: 0.4 }));
+      break;
+    }
+
+    case 4: {
+      // Slopes
+      levelPlatforms.push(new Platform(0, -19.5, -10, 40, 40, 40)); 
+
+      const heights = [2, 4, 6, 8, 12]; 
+      const rampWidth = 4;
+      const rampDepth = 8;
+      const spacing = 6;
+      const startX = -((heights.length - 1) * spacing) / 2;
+
+      heights.forEach((h, i) => {
+        const x = startX + i * spacing;
+        levelPlatforms.push(new Platform(x, 0.5 + h / 2, -12, rampWidth, h, rampDepth, { shape: "wedge" }));
+      });
       break;
     }
   }

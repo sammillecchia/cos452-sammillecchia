@@ -25,9 +25,10 @@
     import { gameState } from './gameState.js'
     import { Camera } from './camera.js'
     import { calculatedFaces, calculatedIndices, calculatedUVs } from './icosphere.js';
-    import { lookAt, inverse, perspective, translation, multiply, identity, axisRotation } from './math.js';
-    import { Platform, levelPlatforms, wedgeVertices, wedgeIndices, wedgeNormals, cubeVertices, cubeIndices, cubeNormals } from './platform.js';
+    import { perspective, translation, multiply, identity, axisRotation } from './math.js';
+    import { levelPlatforms, wedgeVertices, wedgeIndices, wedgeNormals, cubeVertices, cubeIndices, cubeNormals } from './platform.js';
     import { player, updatePhysics } from './physics.js';
+    import { generateTextures, marbleTextures, platformTexture } from './textures.js';
 
     let playerInputs = {
       camera: {
@@ -49,6 +50,9 @@
         keyJump: 0
       }
     }
+
+    // Controls if the mouse is locked to the window
+    const LOCK_CAMERA = false;
 
     const canvas = document.getElementById("gl-canvas");
     const gl = canvas.getContext("webgl2");
@@ -80,6 +84,8 @@
     in vec3 v_normal;
     in vec2 v_uv;
     uniform sampler2D u_texture;
+    uniform vec3 u_topColor;
+    uniform vec3 u_sideColor;
     uniform vec3 u_lightPos;
     uniform vec3 u_viewPos;
     uniform float u_shininess;
@@ -87,8 +93,10 @@
     out vec4 outColor;
 
     void main() {
-      vec3 baseColor = texture(u_texture, v_uv).rgb;
       vec3 N = normalize(v_normal);
+      vec3 tint = (N.y > 0.1) ? u_topColor : u_sideColor;
+      vec3 baseColor = texture(u_texture, v_uv).rgb * tint;
+
       vec3 L = normalize(u_lightPos - v_worldPos);
       vec3 V = normalize(u_viewPos  - v_worldPos);
       vec3 H = normalize(L + V);
@@ -156,29 +164,6 @@
       return vao;
     }
 
-    // Helper for loading textures (taken from my week 5 experiment with textures)
-    function loadTexture(gl, url) {
-      const texture = gl.createTexture();
-      gl.bindTexture(gl.TEXTURE_2D, texture);
-      
-      const pixel = new Uint8Array([0, 0, 255, 255]);
-      gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, 1, 1, 0, gl.RGBA, gl.UNSIGNED_BYTE, pixel);
-      
-      const image = new Image();
-      image.crossOrigin = "anonymous";
-      image.src = url;
-      image.addEventListener('load', function() {
-        gl.bindTexture(gl.TEXTURE_2D, texture);
-        gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, true);
-        gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, image);
-        gl.generateMipmap(gl.TEXTURE_2D);
-        gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.REPEAT);
-        gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.REPEAT);
-      });
-      
-      return texture;
-    }
-
     const program = createProgram(gl, vertexSource, fragmentSource);
 
     const aPosition = gl.getAttribLocation(program, "a_position");
@@ -190,27 +175,11 @@
     const uViewPos = gl.getUniformLocation(program, "u_viewPos");
     const uShininess = gl.getUniformLocation(program, "u_shininess");
     const uSpecStrength = gl.getUniformLocation(program, "u_specStrength");
-    gl.enableVertexAttribArray(aUV);
-    gl.enableVertexAttribArray(aPosition);
+    const uTopColor = gl.getUniformLocation(program, "u_topColor");
+    const uSideColor = gl.getUniformLocation(program, "u_sideColor");
 
-    // Loads a brick texture
-    const brickTexture = loadTexture(gl, './Brick.jpg');
-
-    // Creates a simple checkerboard texture for testing
-    const checkerboardTexture = gl.createTexture();
-    gl.bindTexture(gl.TEXTURE_2D, checkerboardTexture);
-
-    const checkerboard = new Uint8Array([
-      200, 200, 200, 255, 100, 100, 100, 255,
-      100, 100, 100, 255, 200, 200, 200, 255
-    ]);
-
-    gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, 2, 2, 0, gl.RGBA, gl.UNSIGNED_BYTE, checkerboard);
-    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.NEAREST);
-    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.NEAREST);
-    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.REPEAT);
-    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.REPEAT);
-
+    // Generates the textures for the marble and platforms (textures.js)
+    generateTextures(gl);
 
     //Setup buffers for marble
     const marbleIndiceBuffer = createBuffer(calculatedIndices, gl.ARRAY_BUFFER);
@@ -252,18 +221,13 @@
     let P = perspective(93 * Math.PI / 180, aspect, 0.1, gameState.settings.renderDistance);
     let V = translation(0, 0, -3);
     let VP = multiply(P, V);
-
-    const LOCK_CAMERA = false;
-
+ 
+    // Mouse camera controls
     if (LOCK_CAMERA) {
       canvas.addEventListener("click", () => {
         canvas.requestPointerLock();
       });
-
-      window.addEventListener("contextmenu", (e) => {
-        e.preventDefault();
-      });
-
+      
       window.addEventListener("mousemove", (e) => {
         if (document.pointerLockElement === canvas) {
           playerInputs.camera.mouseX += e.movementX;
@@ -310,8 +274,8 @@
 
           if (e.key === "ArrowUp") playerInputs.camera.keyUp = 1;
           if (e.key === "ArrowDown") playerInputs.camera.keyDown = 1;
-          if (e.key === "ArrowLeft") playerInputs.camera.keyLeft = 1;
-          if (e.key === "ArrowRight") playerInputs.camera.keyRight = 1;
+          if (e.key === "ArrowRight") playerInputs.camera.keyLeft = 1;
+          if (e.key === "ArrowLeft") playerInputs.camera.keyRight = 1;
       });
 
       window.addEventListener("keyup", (e) => {
@@ -325,8 +289,8 @@
 
           if (e.key === "ArrowUp") playerInputs.camera.keyUp = 0;
           if (e.key === "ArrowDown") playerInputs.camera.keyDown = 0;
-          if (e.key === "ArrowLeft") playerInputs.camera.keyLeft = 0;
-          if (e.key === "ArrowRight") playerInputs.camera.keyRight = 0;
+          if (e.key === "ArrowRight") playerInputs.camera.keyLeft = 0;
+          if (e.key === "ArrowLeft") playerInputs.camera.keyRight = 0;
       });
 
     // Fixes movement keys becoming stuck when tabbing out
@@ -395,13 +359,11 @@
 
       // Point light / "sun"
       gl.uniform3f(uLightPos, -200.0, 300.0, 150.0);
-
       gl.uniform3fv(uViewPos, mainCamera.position);
-      gl.uniform1f(uShininess, 16.0);
-      
+     
       // Platforms
       gl.activeTexture(gl.TEXTURE0);
-      gl.bindTexture(gl.TEXTURE_2D, checkerboardTexture);
+      gl.bindTexture(gl.TEXTURE_2D, platformTexture);
 
       for (const platform of levelPlatforms) {
         gl.bindVertexArray(platform.vao);
@@ -412,14 +374,18 @@
         gl.uniformMatrix4fv(uMVP, false, platformMVP);
         gl.uniform1f(uShininess, platform.shininess);
         gl.uniform1f(uSpecStrength, platform.specStrength);
+        gl.uniform3fv(uTopColor, platform.topColor || [0.7, 0.78, 0.85]);
+        gl.uniform3fv(uSideColor, platform.sideColor || [0.45, 0.52, 0.6]);
 
         const indexCount = platform.shape === "cube" ? 36 : 24;
         gl.drawElements(gl.TRIANGLES, indexCount, gl.UNSIGNED_SHORT, 0);
       }
 
       // Bind marble VAO
-      gl.bindTexture(gl.TEXTURE_2D, brickTexture);
+      gl.bindTexture(gl.TEXTURE_2D, marbleTextures[1]);
       gl.bindVertexArray(marbleVAO);
+      gl.uniform3f(uTopColor, 1.0, 1.0, 1.0);
+      gl.uniform3f(uSideColor, 1.0, 1.0, 1.0);
 
       // Calculate distance moved
       const dx = (player.position[0] - player.lastPosition[0]) - player.platformDelta[0];
